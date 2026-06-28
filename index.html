@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Shivam Hair Salon – Style Redefined</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // ── Firebase config ── replace with your own project values ──
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app  = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db   = getFirestore(app);
+
+    // Expose to global scope for inline handlers
+    window._fb = { auth, db, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, collection, addDoc, getDocs, query, where, orderBy, Timestamp };
+  </script>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     LOADER
+════════════════════════════════════════════ -->
+<div id="loader">
+  <div class="loader-scissors">
+    <div class="blade top"></div>
+    <div class="blade bottom"></div>
+    <div class="screw"></div>
+  </div>
+  <p class="loader-text">Shivam Hair Salon</p>
+</div>
+
+<!-- ════════════════════════════════════════════
+     CURSOR
+════════════════════════════════════════════ -->
+<div id="cursor"></div>
+<div id="cursor-follower"></div>
+
+<!-- ════════════════════════════════════════════
+     FLOATING PARTICLES
+════════════════════════════════════════════ -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- ════════════════════════════════════════════
+     NAVBAR
+════════════════════════════════════════════ -->
+<nav id="navbar">
+  <div class="nav-brand">
+    <div class="brand-icon">✦</div>
+    <span>Shivam</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#home">Home</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="nav-actions">
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+      <span class="sun">☀️</span><span class="moon">🌙</span>
+    </button>
+    <button class="btn-appt" onclick="openModal('appointmentModal')">Book Now</button>
+    <div class="auth-area" id="authArea">
+      <button class="btn-login" onclick="openModal('authModal')">Login</button>
+    </div>
+  </div>
+  <button class="hamburger" id="hamburger">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- Mobile menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#home" onclick="closeMobileMenu()">Home</a>
+  <a href="#services" onclick="closeMobileMenu()">Services</a>
+  <a href="#gallery" onclick="closeMobileMenu()">Gallery</a>
+  <a href="#about" onclick="closeMobileMenu()">About</a>
+  <a href="#contact" onclick="closeMobileMenu()">Contact</a>
+  <button class="btn-appt" onclick="closeMobileMenu();openModal('appointmentModal')">Book Appointment</button>
+</div>
+
+<!-- ════════════════════════════════════════════
+     HERO
+════════════════════════════════════════════ -->
+<section id="home" class="hero">
+  <div class="hero-3d-bg">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-badge">✦ Premium Hair Studio ✦</div>
+    <h1 class="hero-title">
+      <span class="line" data-text="Transform">Transform</span>
+      <span class="line gold" data-text="Your Style">Your Style</span>
+    </h1>
+    <p class="hero-sub">Where art meets hair. Every cut tells a story.</p>
+    <div class="hero-cta">
+      <button class="btn-primary glow-btn" onclick="openModal('appointmentModal')">
+        <span>Book Appointment</span>
+        <div class="btn-shine"></div>
+      </button>
+      <a href="#services" class="btn-ghost">Explore Services</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-num" data-target="1200">0</span><span>+</span><p>Clients</p></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-num" data-target="8">0</span><span>+</span><p>Years Exp.</p></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-num" data-target="25">0</span><span>+</span><p>Services</p></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="card-3d" id="card3d">
+      <div class="card-inner">
+        <div class="scissor-anim">✂</div>
+        <div class="sparkles">
+          <span class="sp sp1">✦</span>
+          <span class="sp sp2">✦</span>
+          <span class="sp sp3">★</span>
+          <span class="sp sp4">✦</span>
+        </div>
+        <div class="salon-emblem">
+          <div class="emblem-ring"></div>
+          <div class="emblem-center">SHS</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     MARQUEE STRIP
+════════════════════════════════════════════ -->
+<div class="marquee-strip">
+  <div class="marquee-track">
+    <span>✦ Haircut</span><span>✦ Beard Shaping</span><span>✦ Hair Colour</span>
+    <span>✦ Facial</span><span>✦ Head Massage</span><span>✦ Hair Spa</span>
+    <span>✦ Shave</span><span>✦ Hair Smoothening</span><span>✦ Keratin</span>
+    <span>✦ Haircut</span><span>✦ Beard Shaping</span><span>✦ Hair Colour</span>
+    <span>✦ Facial</span><span>✦ Head Massage</span><span>✦ Hair Spa</span>
+    <span>✦ Shave</span><span>✦ Hair Smoothening</span><span>✦ Keratin</span>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SERVICES
+════════════════════════════════════════════ -->
+<section id="services" class="services section">
+  <div class="section-header">
+    <div class="section-tag">What We Offer</div>
+    <h2>Our <span class="gold">Premium</span> Services</h2>
+    <p>Crafted with expertise, delivered with passion</p>
+  </div>
+  <div class="services-grid">
+    <!-- each card -->
+    <div class="service-card" style="--delay:0s">
+      <div class="card-icon">✂️</div>
+      <h3>Haircut & Styling</h3>
+      <p>Classic to contemporary cuts tailored to your face shape and personality.</p>
+      <div class="card-price">₹150 onwards</div>
+      <div class="card-glow"></div>
+    </div>
+    <div class="service-card" style="--delay:.1s">
+      <div class="card-icon">🧔</div>
+      <h3>Beard Shaping</h3>
+      <p>Precision beard trims, shaping and hot towel shaves for the modern man.</p>
+      <div class="card-price">₹100 onwards</div>
+      <div class="card-glow"></div>
+    </div>
+    <div class="service-card" style="--delay:.2s">
+      <div class="card-icon">🎨</div>
+      <h3>Hair Colouring</h3>
+      <p>Global colours, highlights, balayage and fashion shades using premium products.</p>
+      <div class="card-price">₹500 onwards</div>
+      <div class="card-glow"></div>
+    </div>
+    <div class="service-card" style="--delay:.3s">
+      <div class="card-icon">💆</div>
+      <h3>Head Massage</h3>
+      <p>Therapeutic scalp massage to relieve stress and stimulate hair growth.</p>
+      <div class="card-price">₹200 onwards</div>
+      <div class="card-glow"></div>
+    </div>
+    <div class="service-card" style="--delay:.4s">
+      <div class="card-icon">✨</div>
+      <h3>Hair Spa</h3>
+      <p>Deep nourishment treatment to restore shine, strength and silkiness.</p>
+      <div class="card-price">₹400 onwards</div>
+      <div class="card-glow"></div>
+    </div>
+    <div class="service-card" style="--delay:.5s">
+      <div class="card-icon">💎</div>
+      <h3>Keratin Treatment</h3>
+      <p>Frizz-free, smooth and lustrous hair lasting months.</p>
+      <div class="card-price">₹1500 onwards</div>
+      <div class="card-glow"></div>
+    </div>
+    <div class="service-card" style="--delay:.6s">
+      <div class="card-icon">🧖</div>
+      <h3>Facial</h3>
+      <p>Skin-brightening facial treatments using advanced skincare products.</p>
+      <div class="card-price">₹300 onwards</div>
+      <div class="card-glow"></div>
+    </div>
+    <div class="service-card" style="--delay:.7s">
+      <div class="card-icon">🌿</div>
+      <h3>Hair Smoothening</h3>
+      <p>Long-lasting smoothening for manageable, frizz-free hair.</p>
+      <div class="card-price">₹2000 onwards</div>
+      <div class="card-glow"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     GALLERY
+════════════════════════════════════════════ -->
+<section id="gallery" class="gallery section">
+  <div class="section-header">
+    <div class="section-tag">Our Work</div>
+    <h2>Style <span class="gold">Gallery</span></h2>
+    <p>A glimpse into our craft</p>
+  </div>
+  <div class="gallery-grid">
+    <div class="gallery-item g-tall" style="background:linear-gradient(135deg,#1a1a2e,#16213e)">
+      <div class="gallery-overlay"><span>Classic Fade</span></div>
+      <div class="gal-icon">✂️</div>
+    </div>
+    <div class="gallery-item" style="background:linear-gradient(135deg,#0f3460,#533483)">
+      <div class="gallery-overlay"><span>Beard Art</span></div>
+      <div class="gal-icon">🧔</div>
+    </div>
+    <div class="gallery-item" style="background:linear-gradient(135deg,#533483,#e94560)">
+      <div class="gallery-overlay"><span>Colour Work</span></div>
+      <div class="gal-icon">🎨</div>
+    </div>
+    <div class="gallery-item g-wide" style="background:linear-gradient(135deg,#e94560,#c89b3c)">
+      <div class="gallery-overlay"><span>Hair Spa</span></div>
+      <div class="gal-icon">✨</div>
+    </div>
+    <div class="gallery-item" style="background:linear-gradient(135deg,#c89b3c,#1a1a2e)">
+      <div class="gallery-overlay"><span>Keratin</span></div>
+      <div class="gal-icon">💎</div>
+    </div>
+    <div class="gallery-item" style="background:linear-gradient(135deg,#16213e,#533483)">
+      <div class="gallery-overlay"><span>Facial</span></div>
+      <div class="gal-icon">🧖</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     ABOUT / WHY US
+════════════════════════════════════════════ -->
+<section id="about" class="about section">
+  <div class="about-left">
+    <div class="about-3d-card">
+      <div class="about-badge">Est. 2016</div>
+      <div class="about-logo">SHS</div>
+      <div class="about-tagline">Style is who you are</div>
+      <div class="about-rings">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div class="ring r3"></div>
+      </div>
+    </div>
+  </div>
+  <div class="about-right">
+    <div class="section-tag">Who We Are</div>
+    <h2>The Art of <span class="gold">Perfect Hair</span></h2>
+    <p class="about-desc">
+      Shivam Hair Salon in Anwalkhera, Agra has been a trusted name in grooming since 2016.
+      Our master stylists combine traditional barbering with modern techniques to give you the
+      look you've always wanted — every single visit.
+    </p>
+    <div class="features">
+      <div class="feature"><div class="feat-icon">🏆</div><div><h4>Award-Winning</h4><p>Recognized for excellence in men's grooming</p></div></div>
+      <div class="feature"><div class="feat-icon">🌿</div><div><h4>Premium Products</h4><p>Only the finest hair care brands</p></div></div>
+      <div class="feature"><div class="feat-icon">⏱️</div><div><h4>Punctual Service</h4><p>We respect your time, always on schedule</p></div></div>
+      <div class="feature"><div class="feat-icon">😊</div><div><h4>Client First</h4><p>Your satisfaction is our top priority</p></div></div>
+    </div>
+    <button class="btn-primary glow-btn" onclick="openModal('appointmentModal')">
+      <span>Book a Session</span><div class="btn-shine"></div>
+    </button>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     TESTIMONIALS
+════════════════════════════════════════════ -->
+<section class="testimonials section">
+  <div class="section-header">
+    <div class="section-tag">Client Love</div>
+    <h2>What They <span class="gold">Say</span></h2>
+  </div>
+  <div class="testimonials-track" id="testimonialsTrack">
+    <div class="testi-card">
+      <div class="stars">★★★★★</div>
+      <p>"Best haircut I've ever had. Shivam bhai really understands what you want without even explaining much!"</p>
+      <div class="testi-author"><div class="author-av">R</div><div><b>Rahul Sharma</b><span>Agra</span></div></div>
+    </div>
+    <div class="testi-card">
+      <div class="stars">★★★★★</div>
+      <p>"The beard shaping is on another level. Clean lines, perfect fade. I come here every 2 weeks!"</p>
+      <div class="testi-author"><div class="author-av">A</div><div><b>Amit Verma</b><span>Agra</span></div></div>
+    </div>
+    <div class="testi-card">
+      <div class="stars">★★★★★</div>
+      <p>"Hair colour turned out exactly as I wanted. Great atmosphere and very affordable pricing."</p>
+      <div class="testi-author"><div class="author-av">V</div><div><b>Vikas Yadav</b><span>Agra</span></div></div>
+    </div>
+    <div class="testi-card">
+      <div class="stars">★★★★★</div>
+      <p>"The head massage + hair spa combo is amazing. I feel refreshed for days after. Highly recommended!"</p>
+      <div class="testi-author"><div class="author-av">S</div><div><b>Sanjay Gupta</b><span>Agra</span></div></div>
+    </div>
+  </div>
+  <div class="testi-dots" id="testiDots"></div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     CONTACT
+════════════════════════════════════════════ -->
+<section id="contact" class="contact section">
+  <div class="section-header">
+    <div class="section-tag">Find Us</div>
+    <h2>Get In <span class="gold">Touch</span></h2>
+  </div>
+  <div class="contact-grid">
+    <div class="contact-info">
+      <div class="info-card">
+        <div class="info-icon">📍</div>
+        <div>
+          <h4>Address</h4>
+          <p>Anwalkhera, Agra, Uttar Pradesh</p>
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">📞</div>
+        <div>
+          <h4>Phone</h4>
+          <a href="tel:8979913023">+91 8979913023</a>
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">✉️</div>
+        <div>
+          <h4>Email</h4>
+          <a href="mailto:shivamsisodiya9568@gmail.com">shivamsisodiya9568@gmail.com</a>
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">⏰</div>
+        <div>
+          <h4>Hours</h4>
+          <p>Mon – Sun: 9:00 AM – 9:00 PM</p>
+        </div>
+      </div>
+      <div class="social-row">
+        <a href="#" class="social-btn">📘</a>
+        <a href="#" class="social-btn">📸</a>
+        <a href="https://wa.me/918979913023" class="social-btn">💬</a>
+        <a href="tel:8979913023" class="social-btn">📞</a>
+      </div>
+    </div>
+    <div class="contact-form-wrap">
+      <form class="contact-form" onsubmit="handleContactForm(event)">
+        <div class="form-group">
+          <input type="text" placeholder="Your Name" required/>
+          <div class="input-line"></div>
+        </div>
+        <div class="form-group">
+          <input type="tel" placeholder="Mobile Number" required/>
+          <div class="input-line"></div>
+        </div>
+        <div class="form-group">
+          <textarea placeholder="Your Message" rows="4" required></textarea>
+          <div class="input-line"></div>
+        </div>
+        <button type="submit" class="btn-primary glow-btn">
+          <span>Send Message</span><div class="btn-shine"></div>
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════ -->
+<footer class="footer">
+  <div class="footer-top">
+    <div class="footer-brand">
+      <div class="brand-icon gold">✦</div>
+      <span>Shivam Hair Salon</span>
+      <p>Style Redefined. Confidence Restored.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#home">Home</a>
+      <a href="#services">Services</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <div class="footer-cta">
+      <button class="btn-primary glow-btn" onclick="openModal('appointmentModal')">
+        <span>Book Now</span><div class="btn-shine"></div>
+      </button>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 Shivam Hair Salon, Anwalkhera, Agra. All rights reserved.</p>
+    <p>📞 +91 8979913023 &nbsp;|&nbsp; ✉️ shivamsisodiya9568@gmail.com</p>
+  </div>
+</footer>
+
+<!-- ════════════════════════════════════════════
+     MODAL: AUTH (Login / Register)
+════════════════════════════════════════════ -->
+<div class="modal-overlay" id="authModal" onclick="handleOverlayClick(event,'authModal')">
+  <div class="modal glass-modal">
+    <button class="modal-close" onclick="closeModal('authModal')">✕</button>
+    <div class="modal-tabs">
+      <button class="tab active" id="loginTab" onclick="switchTab('login')">Login</button>
+      <button class="tab" id="registerTab" onclick="switchTab('register')">Register</button>
+    </div>
+    <!-- Login -->
+    <div id="loginPanel">
+      <h2>Welcome Back 👋</h2>
+      <p class="modal-sub">Login to manage your appointments</p>
+      <form onsubmit="handleLogin(event)">
+        <div class="form-group"><input id="loginEmail" type="email" placeholder="Email" required/><div class="input-line"></div></div>
+        <div class="form-group"><input id="loginPassword" type="password" placeholder="Password" required/><div class="input-line"></div></div>
+        <button type="submit" class="btn-primary glow-btn full-width"><span>Login</span><div class="btn-shine"></div></button>
+      </form>
+      <p class="switch-text">No account? <a onclick="switchTab('register')">Register here</a></p>
+    </div>
+    <!-- Register -->
+    <div id="registerPanel" style="display:none">
+      <h2>Create Account ✦</h2>
+      <p class="modal-sub">Join us and enjoy exclusive offers</p>
+      <form onsubmit="handleRegister(event)">
+        <div class="form-group"><input id="regName" type="text" placeholder="Full Name" required/><div class="input-line"></div></div>
+        <div class="form-group"><input id="regEmail" type="email" placeholder="Email" required/><div class="input-line"></div></div>
+        <div class="form-group"><input id="regPhone" type="tel" placeholder="Mobile Number" required/><div class="input-line"></div></div>
+        <div class="form-group"><input id="regPassword" type="password" placeholder="Password (min 6 chars)" required/><div class="input-line"></div></div>
+        <button type="submit" class="btn-primary glow-btn full-width"><span>Create Account</span><div class="btn-shine"></div></button>
+      </form>
+      <p class="switch-text">Already have an account? <a onclick="switchTab('login')">Login</a></p>
+    </div>
+    <div id="authMsg" class="auth-msg"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     MODAL: APPOINTMENT
+════════════════════════════════════════════ -->
+<div class="modal-overlay" id="appointmentModal" onclick="handleOverlayClick(event,'appointmentModal')">
+  <div class="modal glass-modal">
+    <button class="modal-close" onclick="closeModal('appointmentModal')">✕</button>
+    <h2>Book Appointment ✂️</h2>
+    <p class="modal-sub">Fill in details and we'll confirm shortly</p>
+    <form onsubmit="handleAppointment(event)">
+      <div class="form-group"><input id="apptName" type="text" placeholder="Your Name" required/><div class="input-line"></div></div>
+      <div class="form-group"><input id="apptPhone" type="tel" placeholder="Mobile Number" required/><div class="input-line"></div></div>
+      <div class="form-group">
+        <select id="apptService">
+          <option value="">-- Select Service --</option>
+          <option>Haircut &amp; Styling</option>
+          <option>Beard Shaping</option>
+          <option>Hair Colouring</option>
+          <option>Head Massage</option>
+          <option>Hair Spa</option>
+          <option>Keratin Treatment</option>
+          <option>Facial</option>
+          <option>Hair Smoothening</option>
+        </select>
+        <div class="input-line"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><input id="apptDate" type="date" required/><div class="input-line"></div></div>
+        <div class="form-group"><input id="apptTime" type="time" required/><div class="input-line"></div></div>
+      </div>
+      <div class="form-group"><textarea id="apptNote" placeholder="Any special requests? (optional)" rows="3"></textarea><div class="input-line"></div></div>
+      <button type="submit" class="btn-primary glow-btn full-width"><span>Confirm Appointment</span><div class="btn-shine"></div></button>
+    </form>
+    <div id="apptMsg" class="auth-msg"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     TOAST
+════════════════════════════════════════════ -->
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
